@@ -25,16 +25,17 @@ url = "https://mcp.tavily.com/mcp/"
 # Only for a warning. Canva Free has no published number of designs: see Settings > Billing > AI usage.
 monthly_designs = 20
 url = "https://api.canva.com/connect/v1/mcp"
-issuer = "https://www.canva.com"
-# Must match the redirect URL in the Canva Developer Portal exactly.
-redirect_uri = "http://127.0.0.1:8765/callback"
+# Published by Canva for its MCP server. The REST API has another token address (rest/v1).
+authorize_url = "https://www.canva.com/api/oauth/authorize"
+token_url = "https://api.canva.com/auth/v1/oauth/token"
+# Must match a redirect URL in the Canva Developer Portal exactly. CANVA_REDIRECT_URI in .env replaces it.
+redirect_uri = "http://127.0.0.1:3001/oauth/redirect"
+# Each one must also be turned on in the portal.
 scopes = [
     "profile:read",
     "design:meta:read",
     "design:content:read",
     "design:content:write",
-    "asset:read",
-    "asset:write",
 ]
 
 [limits]

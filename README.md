@@ -33,7 +33,7 @@ For Canva, in the [Developer Portal](https://www.canva.com/developers/apps):
 2. In **Configuration**, turn on **Canva MCP**.
 3. Copy the **Client ID**, then click **Generate secret** and copy it. It is shown only once.
 4. If the page lists **Scopes**, turn on the ones under `scopes` in `config.toml`.
-5. In **Redirect URLs**, add exactly `http://127.0.0.1:8765/callback`.
+5. In **Redirect URLs**, add exactly `http://127.0.0.1:3001/oauth/redirect`.
 
 If you can't create the app or the secret, turn on two-step login (MFA) in your Canva account settings.
 
@@ -99,6 +99,7 @@ sources and check the text on the image first.
 | `There is no brand named ...` | Check that `brands/<name>/brand.md` exists, with no extra folder in between |
 | `... is missing. Add it to the .env file.` | Fill in that key in `.env` |
 | `check.py go` fails | Go is meant for coding agents and may refuse this app. For pay-as-you-go, change `base_url` in `config.toml` |
+| `Canva refused the sign-in` or `the login` | Compare the redirect URL, scopes, client ID and secret in the portal with `.env` and `config.toml` |
 | The run stopped | Run it again with `--resume`, without `--topic` |
 | A post has no image | The reason is in `summary.md`. Then use `--add-designs` |
 

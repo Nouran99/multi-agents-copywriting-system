@@ -130,6 +130,8 @@ The weights are a first guess, to be adjusted after a few real runs.
   Settings > Billing > AI usage. `--no-design` and `--designs N` save allowance.
 - **Images** are made by AI from a text prompt. Colours and fonts may not match exactly, and the text can
   contain mistakes, so a person must check each one. An image that is not square is reported.
+- **Canva sign-in** is our own code (`core/canva_login.py`): OAuth with PKCE in the browser once, then the
+  saved login is renewed by itself. Tokens for Canva MCP come from `auth/v1`, not the REST API's `rest/v1`.
 - **Logo files** are not placed on designs yet. The brand name is written as text.
 - **OpenCode Go** is meant for coding agents and may refuse this use. The app identifies itself
   honestly and sends a session ID. If it is refused, change `base_url` to pay-as-you-go.

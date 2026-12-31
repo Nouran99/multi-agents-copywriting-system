@@ -1,12 +1,15 @@
 """Connections to the MCP servers, and a helper to read their results."""
 
 import json
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from mcp import Client, MCPError
-from mcp.client.oauth import BearerAuth, BrowserAuth, FileOAuthStore, RegisteredClient, ServerSettings
+from mcp.client.oauth import BearerAuth, OAuthError
 from mcp.types import CallToolResult
 
-from core.config import ROOT, secret
+from core.canva_login import CanvaLogin
+from core.config import secret
 from core.tools import ToolError
 
 
@@ -14,33 +17,18 @@ def tavily_client(config: dict) -> Client:
     return _client(config["tavily"]["url"], BearerAuth(secret("TAVILY_API_KEY")))
 
 
-def canva_client(config: dict) -> Client:
+@asynccontextmanager
+async def canva_client(config: dict) -> AsyncIterator[Client]:
     """Opens the browser to sign in the first time, then reuses the saved login."""
-    return _client(config["canva"]["url"], canva_auth(config["canva"]))
+    login = CanvaLogin(config["canva"])
+    await login.start()
+    async with _client(config["canva"]["url"], BearerAuth(login.token, on_unauthorized=login.rejected)) as client:
+        yield client
 
 
 def _client(url: str, auth) -> Client:
     # Without this setting, one network error closes the connection and ends the whole run.
     return Client(url, auth=auth, keep_open_on_network_error=True)
-
-
-def canva_auth(canva: dict) -> BrowserAuth:
-    settings = ServerSettings(
-        client=RegisteredClient(
-            issuer=canva["issuer"],
-            client_id=secret("CANVA_CLIENT_ID"),
-            client_secret=secret("CANVA_CLIENT_SECRET"),
-        ),
-        scopes=canva["scopes"],
-        redirect_uri=canva["redirect_uri"],
-        allow_fixed_redirect_uri=True,  # Canva needs the exact URL registered in its portal.
-    )
-    return BrowserAuth(
-        "LinkedIn Copywriting Agent",
-        # Not encrypted: on Mac and Linux only your user can read this folder's file.
-        store=FileOAuthStore(ROOT / ".secrets", encryption_key=None),
-        server_settings={canva["url"]: settings},
-    )
 
 
 async def call_tool(client: Client, name: str, arguments: dict, timeout: float = 120) -> dict:
@@ -69,4 +57,6 @@ def causes(error: BaseException) -> list[BaseException]:
     """The real errors: an MCP connection wraps whatever happens inside it in groups."""
     if isinstance(error, BaseExceptionGroup):
         return [cause for inner in error.exceptions for cause in causes(inner)]
+    if isinstance(error, OAuthError) and error.__cause__:  # Hides why the login could not be renewed.
+        return causes(error.__cause__)
     return [error]
