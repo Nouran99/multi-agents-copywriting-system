@@ -21,6 +21,11 @@ class Brand:
     guide: str
     examples: str
 
+    @property
+    def design_guide(self) -> str:
+        path = self.folder / "design.md"
+        return path.read_text(encoding="utf-8").strip() if path.exists() else ""
+
     def past_ideas(self) -> list[dict]:
         path = self.folder / HISTORY
         if not path.exists():

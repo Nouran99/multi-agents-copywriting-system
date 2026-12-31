@@ -29,5 +29,5 @@ def test_slugs_are_safe_folder_names():
 
 def test_every_skill_loads():
     names = [path.parent.name for path in (ROOT / "skills").glob("*/SKILL.md")]
-    assert len(names) == 5
+    assert len(names) == 6
     assert all(load_skill(name).startswith("# ") for name in names)

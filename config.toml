@@ -22,6 +22,8 @@ models = ["kimi-k3.1-pro", "glm-5.3", "minimax-m4"]
 url = "https://mcp.tavily.com/mcp/"
 
 [canva]
+# Only for a warning. Canva Free has no published number of designs: see Settings > Billing > AI usage.
+monthly_designs = 20
 url = "https://api.canva.com/connect/v1/mcp"
 issuer = "https://www.canva.com"
 # Must match the redirect URL in the Canva Developer Portal exactly.

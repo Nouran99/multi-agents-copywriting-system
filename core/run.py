@@ -10,7 +10,7 @@ from mcp import Client
 from core.brand import Brand
 from core.config import ROOT, ConfigError
 from core.llm import LLM
-from core.state import Limits, State
+from core.state import Limits, Post, State
 
 RUNS = ROOT / "runs"
 STATE_FILE = Path("work") / "state.json"
@@ -33,6 +33,9 @@ class Run:
     def save(self) -> None:
         self.state.save(self.folder / STATE_FILE)
 
+    def image(self, post: Post) -> Path:
+        return self.folder / "work" / "images" / f"{post.idea.id}.png"
+
 
 def new_folder(brand: str, now: datetime, runs: Path = RUNS, prefix: str = "") -> Path:
     name = prefix + now.strftime("%Y-%m-%d_%H-%M")
@@ -52,6 +55,14 @@ def unfinished_run(brand: str, runs: Path = RUNS) -> tuple[Path, State]:
                 post.failed = ""  # Give failed steps another chance.
             return folder, state
     raise ConfigError(f"There is no unfinished run for {brand}.")
+
+
+def finished_run(brand: str, runs: Path = RUNS) -> tuple[Path, State]:
+    """Find the latest finished run of a brand that has posts."""
+    for folder, state in _saved_runs(brand, runs):
+        if state.finished and state.finals:
+            return folder, state
+    raise ConfigError(f"There is no finished run with posts for {brand}.")
 
 
 def run_with_ideas(brand: str, runs: Path = RUNS) -> tuple[Path, State]:

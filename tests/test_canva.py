@@ -71,7 +71,7 @@ def download(monkeypatch):
     def install(response):
         real = httpx.AsyncClient
         transport = httpx.MockTransport(lambda _: response)
-        monkeypatch.setattr(canva.httpx, "AsyncClient", lambda **kw: real(transport=transport, **kw))
+        monkeypatch.setattr(canva.httpx, "AsyncClient", lambda **kw: real(**{"transport": transport, **kw}))
 
     return install
 

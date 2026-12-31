@@ -8,7 +8,6 @@ from typing import Annotated, TypeVar
 from pydantic import Field
 
 from agents import copywriter, editor, researcher, strategist
-from core.agent import AgentError
 from core.run import Run, RunStopped
 from core.state import Post, Round
 from core.tools import ToolError
@@ -36,7 +35,7 @@ class Team:
         log.info("Researching: %s", focus)
         self.state.research_rounds += 1
         try:
-            trends = await _attempt("Research", lambda: researcher.find_trends(self.run, focus))
+            trends = await attempt("Research", lambda: researcher.find_trends(self.run, focus))
         except ToolError as error:
             if self.state.trends:
                 raise
@@ -59,7 +58,7 @@ class Team:
         if room <= 0:
             raise ToolError("No ideas left. Work with the ones you have.")
         try:
-            ideas = await _attempt("Ideas", lambda: strategist.create_ideas(self.run, min(count, room), guidance))
+            ideas = await attempt("Ideas", lambda: strategist.create_ideas(self.run, min(count, room), guidance))
         except ToolError as error:
             if self.state.posts:
                 raise
@@ -179,17 +178,18 @@ class Team:
 
     async def _attempt_post(self, post: Post, step: str, work: Callable[[], Awaitable[Work]]) -> Work:
         try:
-            return await _attempt(f"{step} {post.idea.id}", work)
+            return await attempt(f"{step} {post.idea.id}", work)
         except ToolError as error:
             post.failed = str(error)
             raise
 
 
-async def _attempt(step: str, work: Callable[[], Awaitable[Work]]) -> Work:
-    for attempt in range(1, ATTEMPTS + 1):
+async def attempt(step: str, work: Callable[[], Awaitable[Work]]) -> Work:
+    """Try a step a few times. AgentError is a ToolError, so this covers agents and services."""
+    for number in range(1, ATTEMPTS + 1):
         try:
             return await work()
-        except AgentError as error:
-            log.warning("%s failed (%d of %d): %s", step, attempt, ATTEMPTS, error)
+        except ToolError as error:
+            log.warning("%s failed (%d of %d): %s", step, number, ATTEMPTS, error)
             problem = error
     raise ToolError(f"{step} failed {ATTEMPTS} times. {problem}") from problem

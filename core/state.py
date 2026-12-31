@@ -86,12 +86,25 @@ class Round(BaseModel):
         return all(version.review for version in self.versions)
 
 
+class Design(BaseModel):
+    """The image of a final post. `url` is set once Canva has made it."""
+
+    headline: str
+    brief: str
+    id: str = ""
+    url: str = ""
+    width: int = 0
+    height: int = 0
+    error: str = ""
+
+
 class Post(BaseModel):
-    """One idea and everything written for it."""
+    """One idea and everything made for it."""
 
     idea: Idea
     rounds: list[Round] = []
     failed: str = ""
+    design: Design | None = None
 
     def best(self, pass_score: int) -> Version | None:
         """The highest score, but a version that passes always beats one that does not."""

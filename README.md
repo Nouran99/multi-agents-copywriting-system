@@ -3,9 +3,7 @@
 Turns a brand and a topic into LinkedIn posts with Canva designs, using plain Python agents.
 See [DESIGN.md](DESIGN.md) for how it works.
 
-**Status:** step 4 of 5. The team can research and write posts, and you can compare writing models.
-Canva designs are not built yet.
-Everything is tested with fake services only, so start with the service checks below.
+**Status:** all 5 steps are built, but only tested with fake services. Start with the service checks below.
 
 ## Setup
 
@@ -44,19 +42,27 @@ Each line starts with `PASS` or `FAIL`.
 ## Add a brand
 
 Copy `brands/_template` to `brands/<your-brand>` and fill in `brand.md`. Brand folders are ignored
-by git, so client data stays on your computer. Back them up yourself.
+by git, so client data stays on your computer. Back them up yourself. An optional `design.md` in the same
+folder holds detailed rules for the images.
 
-## Write posts
+## Create posts
 
 ```bash
-python main.py --brand my-brand --topic "AI in retail" --no-design
-python main.py --brand my-brand --no-design              # the team chooses a topic from the brand themes
-python main.py --brand my-brand --resume --no-design     # continue a run that stopped
+python main.py --brand my-brand --topic "AI in retail"
+python main.py --brand my-brand                 # the team chooses a topic from the brand themes
+python main.py --brand my-brand --no-design     # only write the posts, Canva is not needed
+python main.py --brand my-brand --designs 2     # design only the best 2 posts
+python main.py --brand my-brand --add-designs   # design the posts of the last finished run that have no image
+python main.py --brand my-brand --resume        # continue a run that stopped
 ```
 
 The results are in `runs/<brand>/<date and time>/`. Start with `summary.md`, which shows each post with
-its score and sources. `final/` has one `post.md` per post, ready to paste. Nothing is published for you,
-and the fact check is made by an AI, so read each post and open its sources first.
+its score, sources and image. `final/` has one folder per post with `post.md` (ready to paste), `design.png`
+and `canva_link.txt`. Nothing is published for you. The fact check and the images are made by AI, so read
+each post, open its sources and check the text on the image first.
+
+Designs use the monthly AI allowance of your Canva account. To save it, write with `--no-design`, read the
+posts, and then use `--add-designs`.
 
 Models and limits are in `config.toml`.
 

@@ -7,9 +7,8 @@ each with a Canva design. Nothing is posted automatically.
 python main.py --brand my-brand --topic "AI in retail"
 ```
 
-Status: approved. Steps 2, 3 and 4 of the build order are built and tested with fake services. Until the
-designs exist (step 5), `main.py` needs `--no-design`. Step 1 still needs a check with real keys (see
-the README).
+Status: all 5 steps of the build order are built and tested with fake services. Nothing has run with
+real keys yet: start with the service checks in the README.
 
 ## Main decisions
 
@@ -28,16 +27,16 @@ the README).
 ## Agents
 
 The Manager runs a loop: read the state, choose an agent, check the result, repeat.
-The other agents are its tools.
+The other agents are its tools, except the Designer, which works after the final posts are chosen.
 
 | Agent | Job | Tools | Model |
 |---|---|---|---|
-| Manager | Chooses the next step and sends feedback | The 5 agents below | GLM-5.3 |
+| Manager | Chooses the next step and sends feedback | The next 4 agents | GLM-5.3 |
 | Researcher | Finds trends, with links and dates | Tavily MCP | GLM-5.3-Flash |
 | Strategist | Creates up to 10 ideas and avoids past ones | None | GLM-5.3-Flash |
 | Copywriter | Writes 2 or 3 versions per idea and does rewrites | None | Kimi K3.1 Pro |
 | Editor | Checks facts, scores every version, picks the top 5 | None | GLM-5.3 |
-| Designer | Creates and exports the image: headline (max 8 words), colours, logo | Canva MCP | GLM-5.3-Flash |
+| Designer | Plans the image: headline (max 8 words), colours, layout | None | GLM-5.3-Flash |
 
 The Copywriter's model is not final. `compare.py` gives 3 models the same instructions, ideas and
 sources from an earlier run. The operator picks the best post for each idea without seeing the model
@@ -79,6 +78,16 @@ Models that need another API format, such as Qwen4 Max, are left out.
 - If more than 5 posts pass, the Editor chooses 5 that don't repeat each other.
 - Only ideas that became final posts are remembered as past ideas.
 
+`agents/studio.py` makes the images, after the posts are saved:
+
+1. The Designer plans the image from the post and the brand's `design.md`.
+2. Python checks the plan: at most 8 words, and no number that is not in the post.
+3. Python asks Canva for one design, saves its link, and downloads the PNG.
+
+The Designer has no Canva tool, so it can't use allowance by mistake. A design that fails is reported
+and the others continue. `--add-designs` later makes only what is missing, and a design that exists but
+was not downloaded is never paid for twice.
+
 ## Rules enforced in Python
 
 | Rule | Limit |
@@ -115,10 +124,13 @@ The weights are a first guess, to be adjusted after a few real runs.
 
 ## Known limits
 
-- **Canva Free** includes up to 20 Premium AI uses a month, and generating a design is one. That is
-  about 4 full runs a month across all brands. `--no-design` and `--designs N` save allowance, and
-  a counter warns before it runs out. Brand kits need Canva Pro, so colours go in the prompt and
-  may not match exactly.
+- **Canva Free** has one shared monthly AI allowance, which resets on the 1st at 00:00 UTC. Canva does not
+  publish a number of designs: the amount used depends on the task. The app counts its own designs and
+  warns at `monthly_designs` in `config.toml` (20 is an estimate). The real use is in Canva under
+  Settings > Billing > AI usage. `--no-design` and `--designs N` save allowance.
+- **Images** are made by AI from a text prompt. Colours and fonts may not match exactly, and the text can
+  contain mistakes, so a person must check each one. An image that is not square is reported.
+- **Logo files** are not placed on designs yet. The brand name is written as text.
 - **OpenCode Go** is meant for coding agents and may refuse this use. The app identifies itself
   honestly and sends a session ID. If it is refused, change `base_url` to pay-as-you-go.
 

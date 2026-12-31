@@ -4,7 +4,7 @@ import re
 import shutil
 
 from core.run import Run
-from core.state import Post, Scores, Source, Version
+from core.state import Design, Post, Scores, Source, Version
 
 CRITERIA = {
     "first_line": "First line",
@@ -24,6 +24,10 @@ def write_results(run: Run) -> None:
         folder = final / f"{number:02}-{slug(post.idea.title)}"
         folder.mkdir(parents=True)
         _write(folder / "post.md", post.best(run.limits.pass_score).text)
+        if run.image(post).exists():
+            shutil.copyfile(run.image(post), folder / "design.png")
+        if post.design and post.design.url:
+            _write(folder / "canva_link.txt", post.design.url)
     _write(run.folder / "summary.md", _summary(run))
     _write(run.folder / "work" / "notes.md", _notes(run))
 
@@ -37,7 +41,8 @@ def _summary(run: Run) -> str:
     lines = [
         f"# {len(state.finals)} posts for {state.brand}",
         f"Topic: {state.topic or 'chosen from the brand themes'}",
-        "Read each post and open its sources before you publish. Scores and fact checks are made by an AI.",
+        "Read each post, open its sources and check the text on each image before you publish. "
+        "The scores, fact checks and images are made by AI.",
     ]
     if state.reason:
         lines.append(f"**Why there are fewer than {run.limits.final_posts}:** {state.reason}")
@@ -47,6 +52,7 @@ def _summary(run: Run) -> str:
         lines += [
             f"## {number}. {post.idea.title}",
             best.text,
+            f"**Image:** {_image(post.design)}",
             f"**Score:** {_scores(best.review.scores)}",
             f"**Editor:** {best.review.comment}",
             f"**Sources**\n\n{_sources(state.sources_of(post.idea))}",
@@ -55,6 +61,15 @@ def _summary(run: Run) -> str:
     if others:
         lines += ["## Ideas not used", "\n".join(f"- {_why_not(post, pass_score)}" for post in others)]
     return "\n\n".join(lines)
+
+
+def _image(design: Design | None) -> str:
+    if not design:
+        return "none"
+    text = f"[{design.headline}]({design.url})" if design.url else f"{design.headline} (not made)"
+    if design.width != design.height:
+        text += f". It is not square ({design.width}x{design.height}), so resize it in Canva"
+    return text + (f". Problem: {design.error}" if design.error else "")
 
 
 def _why_not(post: Post, pass_score: int) -> str:
