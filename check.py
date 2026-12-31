@@ -62,11 +62,17 @@ async def check_tavily(config: dict) -> bool:
         result = await call_tool(
             client,
             "tavily_search",
-            {"query": "artificial intelligence small business news", "time_range": "week", "max_results": 3},
+            {
+                "query": "artificial intelligence small business",
+                "topic": "news",
+                "time_range": "week",
+                "include_published_date": True,
+                "max_results": 3,
+            },
         )
     items = result.get("results", [])
     for item in items:
-        print(f"      {item.get('title')} - {item.get('url')}")
+        print(f"      {item.get('published_date', 'NO DATE')} | {item.get('title')} | {item.get('url')}")
     print(f"{'PASS' if items else 'FAIL'}  Tavily returned {len(items)} results")
     if not items:
         print(f"      Raw answer: {str(result)[:500]}")
