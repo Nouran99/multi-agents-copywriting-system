@@ -77,3 +77,20 @@ def test_refusal_is_not_retried():
 def test_unexpected_body_is_reported():
     with pytest.raises(LLMError, match="Unexpected response"):
         run_chat(lambda _: httpx.Response(200, text="<html>"))
+
+
+def test_usage_is_added_up_per_model_even_when_parts_are_missing():
+    message = {"choices": [{"message": {"role": "assistant", "content": "hi"}}]}
+    full = {"prompt_tokens": 1200, "completion_tokens": 300, "opencode": {"allowance": 0.5}}
+    replies = iter([message | {"usage": full}, message | {"usage": full}, message, message | {"usage": None}])
+
+    async def go():
+        transport = httpx.MockTransport(lambda request: httpx.Response(200, json=next(replies)))
+        async with LLM("https://api.test/v1", "key", "agent/1", transport=transport) as llm:
+            for model in ("a", "a", "a", "b"):
+                await llm.chat(model, [], "ses_1")
+            return llm.usage
+
+    usage = asyncio.run(go())
+    assert usage["a"] == {"tokens": 3000, "plan_usage": 1.0}
+    assert usage["b"]["tokens"] == 0

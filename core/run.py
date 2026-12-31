@@ -1,5 +1,6 @@
 """What the agents share during one run."""
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -27,14 +28,14 @@ class Run:
     models: dict[str, str]
     limits: Limits
     llm: LLM
-    tavily: Client
+    tavily: Client | None = None  # Only the Researcher needs it
 
     def save(self) -> None:
         self.state.save(self.folder / STATE_FILE)
 
 
-def new_folder(brand: str, now: datetime, runs: Path = RUNS) -> Path:
-    name = now.strftime("%Y-%m-%d_%H-%M")
+def new_folder(brand: str, now: datetime, runs: Path = RUNS, prefix: str = "") -> Path:
+    name = prefix + now.strftime("%Y-%m-%d_%H-%M")
     folder, number = runs / brand / name, 1
     while folder.exists():
         number += 1
@@ -45,10 +46,23 @@ def new_folder(brand: str, now: datetime, runs: Path = RUNS) -> Path:
 
 def unfinished_run(brand: str, runs: Path = RUNS) -> tuple[Path, State]:
     """Find the latest run of a brand that did not finish, ready to continue."""
-    for path in sorted((runs / brand).glob(f"*/{STATE_FILE.as_posix()}"), reverse=True):
-        state = State.load(path)
+    for folder, state in _saved_runs(brand, runs):
         if not state.finished:
             for post in state.posts:
                 post.failed = ""  # Give failed steps another chance.
-            return path.parent.parent, state
+            return folder, state
     raise ConfigError(f"There is no unfinished run for {brand}.")
+
+
+def run_with_ideas(brand: str, runs: Path = RUNS) -> tuple[Path, State]:
+    """Find the latest run of a brand that has ideas, finished or not."""
+    for folder, state in _saved_runs(brand, runs):
+        if state.posts:
+            return folder, state
+    raise ConfigError(f"There is no run with ideas for {brand}. Run main.py first.")
+
+
+def _saved_runs(brand: str, runs: Path) -> Iterator[tuple[Path, State]]:
+    """Newest first."""
+    for path in sorted((runs / brand).glob(f"*/{STATE_FILE.as_posix()}"), reverse=True):
+        yield path.parent.parent, State.load(path)

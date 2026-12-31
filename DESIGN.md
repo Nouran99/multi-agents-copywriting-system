@@ -7,7 +7,7 @@ each with a Canva design. Nothing is posted automatically.
 python main.py --brand my-brand --topic "AI in retail"
 ```
 
-Status: approved. Steps 2 and 3 of the build order are done and tested with fake services. Until the
+Status: approved. Steps 2, 3 and 4 of the build order are built and tested with fake services. Until the
 designs exist (step 5), `main.py` needs `--no-design`. Step 1 still needs a check with real keys (see
 the README).
 
@@ -39,8 +39,19 @@ The other agents are its tools.
 | Editor | Checks facts, scores every version, picks the top 5 | None | GLM-5.3 |
 | Designer | Creates and exports the image: headline (max 8 words), colours, logo | Canva MCP | GLM-5.3-Flash |
 
-These models were chosen from published limits, not from writing tests. We compare 3 models on the
-same brief before settling on the Copywriter's.
+The Copywriter's model is not final. `compare.py` gives 3 models the same instructions, ideas and
+sources from an earlier run. The operator picks the best post for each idea without seeing the model
+names. The 3 are set in `config.toml`:
+
+| Model | Why it is compared | Go limit per month |
+|---|---|---|
+| Kimi K3.1 Pro | The first choice | $60 |
+| GLM-5.3 | Scores above Kimi in three public tests of creative writing | $200 |
+| MiniMax M4 | A third maker, for a different style | $15 |
+
+Those tests mostly judge fiction, so they only decide who is compared. If GLM-5.3 wins, the Editor
+moves to another model, so that no model marks its own work. Limits were read on 31 December 2026.
+Models that need another API format, such as Qwen4 Max, are left out.
 
 ## How an agent works
 
@@ -116,11 +127,13 @@ The weights are a first guess, to be adjusted after a few real runs.
 ```
 main.py          the command
 check.py         tests each outside service
+compare.py       compares models for the Copywriter
 config.toml      models, limits, addresses
 core/            agent loop, model client, MCP client, tool registry, run state, report
 agents/          one small file per agent, and team.py with the steps and their limits
 skills/          SKILL.md files loaded into agents
 brands/<brand>/  brand.md, design.md (optional), examples/, logo.png, past ideas
+runs/<brand>/compare_2026-12-31_16-00/   posts.md (no model names), result.md
 runs/<brand>/2026-12-31_15-30/
   final/01-post-title/   post.md, design.png, canva_link.txt
   work/                  notes.md (trends, ideas, all drafts, scores), state.json

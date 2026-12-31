@@ -3,7 +3,8 @@
 Turns a brand and a topic into LinkedIn posts with Canva designs, using plain Python agents.
 See [DESIGN.md](DESIGN.md) for how it works.
 
-**Status:** step 3 of 5. The team can research and write posts. Canva designs are not built yet.
+**Status:** step 4 of 5. The team can research and write posts, and you can compare writing models.
+Canva designs are not built yet.
 Everything is tested with fake services only, so start with the service checks below.
 
 ## Setup
@@ -58,6 +59,18 @@ its score and sources. `final/` has one `post.md` per post, ready to paste. Noth
 and the fact check is made by an AI, so read each post and open its sources first.
 
 Models and limits are in `config.toml`.
+
+## Choose the writing model
+
+After your first run, compare the models under `[compare]` in `config.toml`:
+
+```bash
+python compare.py --brand my-brand            # each model writes the latest run's first 5 ideas
+python compare.py --brand my-brand --pick     # choose later, or change your choices
+```
+
+Read `posts.md`, which does not name the models, and type the letter of the post you would publish for
+each idea. `result.md` then shows which model you preferred, its speed and its usage.
 
 ## Run the tests
 

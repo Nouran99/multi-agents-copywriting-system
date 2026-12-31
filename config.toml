@@ -14,6 +14,10 @@ copywriter = "kimi-k3.1-pro"
 editor = "glm-5.3"
 designer = "glm-5.3-flash"
 
+# Tried as the Copywriter by compare.py. Models must support Chat Completions and tools.
+[compare]
+models = ["kimi-k3.1-pro", "glm-5.3", "minimax-m4"]
+
 [tavily]
 url = "https://mcp.tavily.com/mcp/"
 

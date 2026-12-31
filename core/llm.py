@@ -2,6 +2,7 @@
 
 import asyncio
 import uuid
+from collections import Counter
 
 import httpx
 
@@ -25,6 +26,7 @@ class LLM:
         transport: httpx.AsyncBaseTransport | None = None,
     ):
         self.max_attempts = max_attempts
+        self.usage: dict[str, Counter] = {}  # Tokens and plan usage of each model
         self._http = httpx.AsyncClient(
             base_url=base_url.rstrip("/") + "/",
             headers={"Authorization": f"Bearer {api_key}", "User-Agent": user_agent},
@@ -65,7 +67,9 @@ class LLM:
                 problem = f"{type(error).__name__}: {error}"
             else:
                 if response.is_success:
-                    return self._message(response)
+                    message = self._message(response)
+                    self._count(model, response.json().get("usage") or {})
+                    return message
                 problem = f"HTTP {response.status_code}: {response.text[:500]}"
                 if response.status_code not in RETRY_STATUSES:
                     raise LLMError(problem)
@@ -73,6 +77,12 @@ class LLM:
             if attempt < self.max_attempts:
                 await asyncio.sleep(min(wait, 60))
         raise LLMError(f"Failed after {self.max_attempts} attempts. {problem}")
+
+    def _count(self, model: str, usage: dict) -> None:
+        total = self.usage.setdefault(model, Counter())
+        total["tokens"] += (usage.get("prompt_tokens") or 0) + (usage.get("completion_tokens") or 0)
+        # Only OpenCode Go sends this: how much of the plan's limit the request used, in dollars.
+        total["plan_usage"] += (usage.get("opencode") or {}).get("allowance") or 0
 
     @staticmethod
     def _message(response: httpx.Response) -> dict:
