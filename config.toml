@@ -1,0 +1,32 @@
+[llm]
+# OpenCode Go. For pay-as-you-go, use "https://opencode.ai/inference/openai/v1".
+base_url = "https://opencode.ai/inference/go/openai/v1"
+# Says honestly what this app is. Go asks clients to identify themselves.
+user_agent = "linkedin-copywriting-agent/0.1"
+timeout_seconds = 180
+max_attempts = 3
+
+[models]
+manager = "glm-5.3"
+researcher = "glm-5.3-flash"
+strategist = "glm-5.3-flash"
+copywriter = "kimi-k3.1-pro"
+editor = "glm-5.3"
+designer = "glm-5.3-flash"
+
+[tavily]
+url = "https://mcp.tavily.com/mcp/"
+
+[canva]
+url = "https://api.canva.com/connect/v1/mcp"
+issuer = "https://www.canva.com"
+# Must match the redirect URL in the Canva Developer Portal exactly.
+redirect_uri = "http://127.0.0.1:8765/callback"
+scopes = [
+    "profile:read",
+    "design:meta:read",
+    "design:content:read",
+    "design:content:write",
+    "asset:read",
+    "asset:write",
+]

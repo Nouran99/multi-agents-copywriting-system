@@ -1,0 +1,110 @@
+# Design
+
+One command turns a brand and an optional topic into up to 5 finished LinkedIn posts in English,
+each with a Canva design. Nothing is posted automatically.
+
+```
+python main.py --brand my-brand --topic "AI in retail"
+```
+
+Status: approved. Step 1 of the build order is in progress; `main.py` does not exist yet.
+
+## Main decisions
+
+| Subject | Decision |
+|---|---|
+| Users | One operator running it for several brands, with one folder per brand |
+| Code | Python with our own agents, loops and tools. No agent framework (LangChain, CrewAI, ...) |
+| Control | A Manager agent chooses the next step. Python enforces the limits |
+| Approval | Fully automatic. A person reviews the result in the run folder |
+| Models | OpenCode Go, one model per agent, set in `config.toml` |
+| Search | Tavily MCP: news and articles from the last 7 days in the brand's market |
+| Designs | Canva MCP on a Free plan. Canva AI makes each design |
+| Post type | English text with one square image |
+| Skills | `SKILL.md` files loaded into each agent's instructions |
+
+## Agents
+
+The Manager runs a loop: read the state, choose an agent, check the result, repeat.
+The other agents are its tools.
+
+| Agent | Job | Tools | Model |
+|---|---|---|---|
+| Manager | Chooses the next step and sends feedback | The 5 agents below | GLM-5.3 |
+| Researcher | Finds trends, with links and dates | Tavily MCP | GLM-5.3-Flash |
+| Strategist | Creates up to 10 ideas and avoids past ones | None | GLM-5.3-Flash |
+| Copywriter | Writes 2 or 3 versions per idea and does rewrites | None | Kimi K3.1 Pro |
+| Editor | Checks facts, scores, picks the best version per idea, then the top 5 | None | GLM-5.3 |
+| Designer | Creates and exports the image: headline (max 8 words), colours, logo | Canva MCP | GLM-5.3-Flash |
+
+These models were chosen from published limits, not from writing tests. We compare 3 models on the
+same brief before settling on the Copywriter's.
+
+## Rules enforced in Python
+
+| Rule | Limit |
+|---|---|
+| Ideas | 10 at most, with 2 or 3 versions each |
+| Manager steps | 25 |
+| Research rounds | 2 |
+| Rewrites per idea | 2 |
+| Tool calls per agent task | 8 |
+| Final posts | 5 at most, one per idea |
+| Designs | One per final post, only after the Editor approves it, never redone automatically |
+
+- The Manager can finish only with 5 posts or a written reason for having fewer.
+- A failed step is tried 3 times, then marked as failed, and the run continues.
+  The run stops only if research or writing fails completely.
+- Finished steps are saved, so `--resume` continues from the last one.
+
+## Scoring
+
+Facts are pass or fail: every number, quote or news claim must match a saved source or the brand's
+own facts. The rest is scored out of 100, and a post needs 75. Fewer than 5 posts is better than a
+lower bar.
+
+| Criterion | Points |
+|---|---|
+| Strong first line | 25 |
+| Fits the brand voice | 25 |
+| Useful to the audience | 25 |
+| Trend link feels natural | 15 |
+| Clear and human | 10 |
+
+The weights are a first guess, to be adjusted after a few real runs.
+
+## Known limits
+
+- **Canva Free** includes up to 20 Premium AI uses a month, and generating a design is one. That is
+  about 4 full runs a month across all brands. `--no-design` and `--designs N` save allowance, and
+  a counter warns before it runs out. Brand kits need Canva Pro, so colours go in the prompt and
+  may not match exactly.
+- **OpenCode Go** is meant for coding agents and may refuse this use. The app identifies itself
+  honestly and sends a session ID. If it is refused, change `base_url` to pay-as-you-go.
+
+## Files
+
+```
+main.py          the command
+check.py         tests each outside service
+config.toml      models, limits, addresses
+core/            agent loop, model client, MCP client, tool registry, run state
+agents/          one small file per agent
+skills/          SKILL.md files loaded into agents
+brands/<brand>/  brand.md, examples/, logo.png, past ideas
+runs/<brand>/2026-12-31_15-30/
+  final/01-post-title/   post.md, design.png, canva_link.txt
+  work/                  trends, ideas, all drafts, scores
+  summary.md             the posts, why they won, sources
+  run.log
+```
+
+`brands/` (except the template), `runs/`, `.env` and `.secrets/` are never committed.
+
+## Build order
+
+1. Test the risky parts: Go access, Tavily search, Canva sign-in, and one design created and exported.
+2. Agent loop and tool registry, tested with fake responses.
+3. Research, ideas, writing and editing, with `--no-design`.
+4. Model comparison for the Copywriter.
+5. Designs and one full run.
