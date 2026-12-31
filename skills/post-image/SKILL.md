@@ -15,6 +15,7 @@ The brand's design guide always wins. If it disagrees with anything here, follow
 ## Direction
 - Describe one clear composition: background, where the headline sits, and one supporting element at most.
 - Give exact colours as hex codes, and say which part gets which colour.
+- Give sizes in pixels for small parts, such as a name mark. "Small" alone comes out too small to see.
 - Name the fonts, with a similar style in case Canva does not have them.
 - Prefer type, thin rules, simple shapes or a simple diagram over pictures.
 - Say what must not appear: extra text, logos, real people, stock photos.
