@@ -1,0 +1,15 @@
+# Secrets and login tokens
+.env
+.secrets/
+canva_tokens.json
+
+# Output of each run
+runs/
+
+# Client brand data stays on your computer; only the template is shared
+brands/*
+!brands/_template/
+
+__pycache__/
+.pytest_cache/
+.venv/

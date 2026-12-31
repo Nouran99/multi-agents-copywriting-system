@@ -1,0 +1,49 @@
+[llm]
+# OpenCode Go. For pay-as-you-go, use "https://opencode.ai/inference/openai/v1".
+base_url = "https://opencode.ai/inference/go/openai/v1"
+# Says honestly what this app is. Go asks clients to identify themselves.
+user_agent = "linkedin-copywriting-agent/0.1"
+timeout_seconds = 180
+max_attempts = 3
+
+[models]
+manager = "glm-5.3"
+researcher = "glm-5.3-flash"
+strategist = "glm-5.3-flash"
+copywriter = "kimi-k3.1-pro"
+editor = "glm-5.3"
+designer = "glm-5.3-flash"
+
+# Tried as the Copywriter by compare.py. Models must support Chat Completions and tools.
+[compare]
+models = ["kimi-k3.1-pro", "glm-5.3", "minimax-m4"]
+
+[tavily]
+url = "https://mcp.tavily.com/mcp/"
+
+[canva]
+# Only for a warning. Canva Free has no published number of designs: see Settings > Billing > AI usage.
+monthly_designs = 20
+url = "https://api.canva.com/connect/v1/mcp"
+# Published by Canva for its MCP server. The REST API has another token address (rest/v1).
+authorize_url = "https://www.canva.com/api/oauth/authorize"
+token_url = "https://api.canva.com/auth/v1/oauth/token"
+# Must match a redirect URL in the Canva Developer Portal exactly. CANVA_REDIRECT_URI in .env replaces it.
+redirect_uri = "http://127.0.0.1:3001/oauth/redirect"
+# Each one must also be turned on in the portal.
+scopes = [
+    "profile:read",
+    "design:meta:read",
+    "design:content:read",
+    "design:content:write",
+]
+
+[limits]
+research_rounds = 2
+ideas = 10
+rewrites = 2          # Per idea
+manager_steps = 25
+tool_calls = 8        # Per task of any other agent
+final_posts = 5
+pass_score = 75       # Out of 100
+parallel = 3          # Posts written or reviewed at the same time
