@@ -3,11 +3,14 @@
 Turns a brand and a topic into LinkedIn posts with Canva designs, using plain Python agents.
 See [DESIGN.md](DESIGN.md) for how it works.
 
-**Status:** all 5 steps are built, but only tested with fake services. Start with the service checks below.
+**Status:** all 5 steps are built, but the full run is only tested with fake services. Start with the
+service checks below.
 
-## Setup
+## End-to-end run
 
-You need Python 3.11 or later.
+Run everything in the project folder. You need Python 3.11 or later.
+
+### 1. Set up once
 
 ```bash
 python -m venv .venv
@@ -16,55 +19,88 @@ pip install -r requirements.txt
 cp .env.example .env             # Windows: copy .env.example .env
 ```
 
-Then fill in `.env`:
+Fill in `.env`. Never share or commit this file.
 
-1. **OpenCode Go:** in the [Console](https://opencode.ai/console), open **API keys** and create a key
-   in the workspace that has your Go subscription.
-2. **Tavily:** copy your key from [app.tavily.com](https://app.tavily.com).
-3. **Canva:** in the [Developer Portal](https://www.canva.com/developers/apps):
-   1. Create an app, open **Outside Canva** and click **Start integrating**.
-   2. In **Configuration**, turn on **Canva MCP**.
-   3. Copy the **Client ID**, then click **Generate secret** and copy it. It is shown only once.
-   4. If the page lists **Scopes**, turn on the ones under `scopes` in `config.toml`.
-   5. In **Redirect URLs**, add exactly `http://127.0.0.1:8765/callback`.
+| Key | Where to get it |
+|---|---|
+| `OPENCODE_API_KEY` | [OpenCode Console](https://opencode.ai/console) > **API keys**, in the workspace with your Go subscription |
+| `TAVILY_API_KEY` | [app.tavily.com](https://app.tavily.com) |
+| `CANVA_CLIENT_ID`, `CANVA_CLIENT_SECRET` | The Canva steps below. Not needed with `--no-design` |
 
-## Test the services
+For Canva, in the [Developer Portal](https://www.canva.com/developers/apps):
+
+1. Create an app, open **Outside Canva** and click **Start integrating**.
+2. In **Configuration**, turn on **Canva MCP**.
+3. Copy the **Client ID**, then click **Generate secret** and copy it. It is shown only once.
+4. If the page lists **Scopes**, turn on the ones under `scopes` in `config.toml`.
+5. In **Redirect URLs**, add exactly `http://127.0.0.1:8765/callback`.
+
+If you can't create the app or the secret, turn on two-step login (MFA) in your Canva account settings.
+
+### 2. Add your brand
+
+Copy `brands/_template` to `brands/my-brand` and fill in `brand.md`. An optional `design.md` in the same
+folder holds detailed rules for the images.
+
+Brand folders are ignored by git, so client data stays on your computer. `git pull` never brings them:
+back them up yourself, and copy them by hand to another computer.
+
+### 3. Check the services
 
 ```bash
 python check.py go               # runs a very small agent on each model
 python check.py tavily
 python check.py canva            # opens your browser to sign in
-python check.py canva --design   # creates one design and uses Canva AI allowance
+python check.py canva --design   # optional: creates one design and uses Canva AI allowance
 ```
 
-Each line starts with `PASS` or `FAIL`.
+Continue when `go` and `tavily` say `PASS`. If only `canva` fails, you can still use `--no-design`.
 
-## Add a brand
-
-Copy `brands/_template` to `brands/<your-brand>` and fill in `brand.md`. Brand folders are ignored
-by git, so client data stays on your computer. Back them up yourself. An optional `design.md` in the same
-folder holds detailed rules for the images.
-
-## Create posts
+### 4. Run it
 
 ```bash
-python main.py --brand my-brand --topic "AI in retail"
-python main.py --brand my-brand                 # the team chooses a topic from the brand themes
-python main.py --brand my-brand --no-design     # only write the posts, Canva is not needed
-python main.py --brand my-brand --designs 2     # design only the best 2 posts
-python main.py --brand my-brand --add-designs   # design the posts of the last finished run that have no image
-python main.py --brand my-brand --resume        # continue a run that stopped
+python main.py --brand my-brand --topic "AI in retail" --designs 1
 ```
 
-The results are in `runs/<brand>/<date and time>/`. Start with `summary.md`, which shows each post with
-its score, sources and image. `final/` has one folder per post with `post.md` (ready to paste), `design.png`
-and `canva_link.txt`. Nothing is published for you. The fact check and the images are made by AI, so read
-each post, open its sources and check the text on the image first.
+This does everything, from research to a finished image. One image is enough for a first run, because
+designs use the monthly AI allowance of your Canva account.
 
-Designs use the monthly AI allowance of your Canva account. To save it, write with `--no-design`, read the
-posts, and then use `--add-designs`.
+You can also write first, read the posts, and add the images later:
 
-Models and limits are in `config.toml`.
+```bash
+python main.py --brand my-brand --topic "AI in retail" --no-design
+python main.py --brand my-brand --add-designs
+```
+
+| Option | What it does |
+|---|---|
+| `--topic "..."` | The subject. Without it, the team chooses from the brand's main themes |
+| `--no-design` | Only writes the posts. Canva is not needed |
+| `--designs N` | Makes at most N images, for the best posts first |
+| `--add-designs` | Adds the missing images to the last finished run |
+| `--resume` | Continues the last run that stopped before its posts were finished |
+
+### 5. Read the results
+
+Open `runs/my-brand/<date and time>/`:
+
+- `summary.md`: start here. Every post with its score, sources and image.
+- `final/`: one folder per post, with `post.md` (ready to paste), `design.png` and `canva_link.txt`.
+- `work/notes.md`: the trends, all drafts and their reviews.
+- `run.log`: details, if something went wrong.
+
+Nothing is published for you. The fact check and the images are made by AI, so read each post, open its
+sources and check the text on the image first.
+
+## If something goes wrong
+
+| Message | What to do |
+|---|---|
+| `There is no brand named ...` | Check that `brands/<name>/brand.md` exists, with no extra folder in between |
+| `... is missing. Add it to the .env file.` | Fill in that key in `.env` |
+| `check.py go` fails | Go is meant for coding agents and may refuse this app. For pay-as-you-go, change `base_url` in `config.toml` |
+| The run stopped | Run it again with `--resume`, without `--topic` |
+| A post has no image | The reason is in `summary.md`. Then use `--add-designs` |
 
 ## Choose the writing model
 
@@ -77,6 +113,8 @@ python compare.py --brand my-brand --pick     # choose later, or change your cho
 
 Read `posts.md`, which does not name the models, and type the letter of the post you would publish for
 each idea. `result.md` then shows which model you preferred, its speed and its usage.
+
+Models and limits are in `config.toml`.
 
 ## Run the tests
 
