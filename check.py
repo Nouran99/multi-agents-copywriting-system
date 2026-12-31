@@ -1,9 +1,9 @@
 """Tests each outside service with your own keys.
 
-    python check.py go               OpenCode Go accepts this app and each model can run an agent
-    python check.py tavily           Tavily returns recent news (one search)
-    python check.py canva            Canva sign-in works (uses no AI allowance)
-    python check.py canva --design   Creates and downloads one design (USES AI allowance)
+python check.py go               OpenCode Go accepts this app and each model can run an agent
+python check.py tavily           Tavily returns recent news (one search)
+python check.py canva            Canva sign-in works (uses no AI allowance)
+python check.py canva --design   Creates and downloads one design (USES AI allowance)
 """
 
 import argparse
@@ -19,6 +19,7 @@ from core.config import ROOT, load_config, secret
 from core.llm import LLM
 from core.mcp_client import call_tool, canva_client, tavily_client
 from core.tools import tool
+
 
 class City(BaseModel):
     name: str
