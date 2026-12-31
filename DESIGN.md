@@ -7,7 +7,8 @@ each with a Canva design. Nothing is posted automatically.
 python main.py --brand my-brand --topic "AI in retail"
 ```
 
-Status: approved. Step 1 of the build order is in progress; `main.py` does not exist yet.
+Status: approved. Step 2 of the build order is done; `main.py` does not exist yet. Step 1 still
+needs a check with real keys (see the README).
 
 ## Main decisions
 
@@ -39,6 +40,19 @@ The other agents are its tools.
 
 These models were chosen from published limits, not from writing tests. We compare 3 models on the
 same brief before settling on the Copywriter's.
+
+## How an agent works
+
+`core/agent.py` holds the one loop that every agent uses:
+
+1. Send the task and the tool list to the model.
+2. Check and run the tools it chose, send back the results, and repeat.
+3. Stop when it calls `finish` with a result that fits the agent's Pydantic model.
+
+- A tool is an async Python function with `@tool`. Its type hints and docstring describe it to the model.
+- A failed tool returns `ERROR: ...` to the model. A bug in our code stops the run.
+- An agent can be another agent's tool. If it fails, the Manager gets the reason and continues.
+- An agent that makes 3 mistakes (no valid `finish`, or calls after its limit) is stopped.
 
 ## Rules enforced in Python
 
@@ -91,7 +105,7 @@ config.toml      models, limits, addresses
 core/            agent loop, model client, MCP client, tool registry, run state
 agents/          one small file per agent
 skills/          SKILL.md files loaded into agents
-brands/<brand>/  brand.md, examples/, logo.png, past ideas
+brands/<brand>/  brand.md, design.md (optional), examples/, logo.png, past ideas
 runs/<brand>/2026-12-31_15-30/
   final/01-post-title/   post.md, design.png, canva_link.txt
   work/                  trends, ideas, all drafts, scores

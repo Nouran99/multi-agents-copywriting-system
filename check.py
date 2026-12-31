@@ -1,6 +1,6 @@
-"""Step 1: tests each outside service before we build the agents.
+"""Tests each outside service with your own keys.
 
-    python check.py go               OpenCode Go accepts this app (short requests)
+    python check.py go               OpenCode Go accepts this app and each model can run an agent
     python check.py tavily           Tavily returns recent news (one search)
     python check.py canva            Canva sign-in works (uses no AI allowance)
     python check.py canva --design   Creates and downloads one design (USES AI allowance)
@@ -9,20 +9,31 @@
 import argparse
 import asyncio
 import sys
+from typing import Annotated
 
+from pydantic import BaseModel, Field
+
+from core.agent import Agent, AgentError
 from core.canva import REQUIRED_TOOLS, create_design, export_png
 from core.config import ROOT, load_config, secret
-from core.llm import LLM, LLMError
+from core.llm import LLM
 from core.mcp_client import call_tool, canva_client, tavily_client
+from core.tools import tool
 
-WEATHER_TOOL = {
-    "type": "function",
-    "function": {
-        "name": "get_weather",
-        "description": "Get the weather in a city",
-        "parameters": {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]},
-    },
-}
+class City(BaseModel):
+    name: str
+    temperature: int
+
+
+class Weather(BaseModel):
+    cities: list[City]
+
+
+@tool
+async def get_weather(city: Annotated[str, Field(description="City name in English")]) -> dict:
+    """Get today's temperature in a city, in Celsius."""
+    return {"city": city, "temperature": 31}
+
 
 TEST_BRIEF = (
     "A square 1:1 social media image for a LinkedIn post. "
@@ -32,28 +43,28 @@ TEST_BRIEF = (
 
 
 async def check_go(config: dict) -> bool:
-    """Every agent needs plain text and tool calls, so test both on each model."""
+    """Run a very small agent on each model: it must call a tool, then finish with structured data."""
     passed = True
     async with LLM(api_key=secret("OPENCODE_API_KEY"), **config["llm"]) as llm:
         for model in sorted(set(config["models"].values())):
+            agent = Agent(
+                name="checker",
+                model=model,
+                instructions="You report the weather. Always use the tool, never guess.",
+                result=Weather,
+                tools=[get_weather],
+                max_tool_calls=3,
+                check=lambda weather: None if weather.cities else "The list of cities is empty.",
+            )
             try:
-                reply = await llm.chat(
-                    model, [{"role": "user", "content": "Reply with the word: ready"}], llm.new_session()
-                )
-                text_ok = bool((reply.get("content") or "").strip())
-                reply = await llm.chat(
-                    model,
-                    [{"role": "user", "content": "What is the weather in Cairo? Use the tool."}],
-                    llm.new_session(),
-                    tools=[WEATHER_TOOL],
-                )
-                tool_ok = bool(reply.get("tool_calls"))
-            except LLMError as error:
+                weather = await agent.run(llm, "What is the temperature in Cairo?")
+            except AgentError as error:
                 print(f"FAIL  {model}: {error}")
                 passed = False
                 continue
-            print(f"{'PASS' if text_ok and tool_ok else 'FAIL'}  {model}: text={text_ok}, tool calls={tool_ok}")
-            passed = passed and text_ok and tool_ok
+            used_tool = weather.cities[0].temperature == 31
+            print(f"{'PASS' if used_tool else 'FAIL'}  {model}: {weather.model_dump_json()}")
+            passed = passed and used_tool
     return passed
 
 

@@ -7,7 +7,8 @@ from pathlib import Path
 import httpx
 from mcp import Client
 
-from core.mcp_client import ToolError, call_tool
+from core.mcp_client import call_tool
+from core.tools import ToolError
 
 REQUIRED_TOOLS = {"create-design", "get-create-design-async-job", "export-design"}
 

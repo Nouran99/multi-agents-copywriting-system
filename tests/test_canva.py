@@ -10,7 +10,7 @@ from mcp.server.mcpserver.exceptions import ToolError as ServerToolError
 
 import check
 from core import canva
-from core.mcp_client import ToolError
+from core.tools import ToolError
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\rIHDR" + (1080).to_bytes(4) + (1080).to_bytes(4)
 

@@ -2,24 +2,26 @@
 
 import json
 
-from mcp import Client
+from mcp import Client, MCPError
 from mcp.client.oauth import BearerAuth, BrowserAuth, FileOAuthStore, RegisteredClient, ServerSettings
 from mcp.types import CallToolResult
 
 from core.config import ROOT, secret
-
-
-class ToolError(Exception):
-    """An MCP tool reported a failure."""
+from core.tools import ToolError
 
 
 def tavily_client(config: dict) -> Client:
-    return Client(config["tavily"]["url"], auth=BearerAuth(secret("TAVILY_API_KEY")))
+    return _client(config["tavily"]["url"], BearerAuth(secret("TAVILY_API_KEY")))
 
 
 def canva_client(config: dict) -> Client:
     """Opens the browser to sign in the first time, then reuses the saved login."""
-    return Client(config["canva"]["url"], auth=canva_auth(config["canva"]))
+    return _client(config["canva"]["url"], canva_auth(config["canva"]))
+
+
+def _client(url: str, auth) -> Client:
+    # Without this setting, one network error closes the connection and ends the whole run.
+    return Client(url, auth=auth, keep_open_on_network_error=True)
 
 
 def canva_auth(canva: dict) -> BrowserAuth:
@@ -43,7 +45,11 @@ def canva_auth(canva: dict) -> BrowserAuth:
 
 async def call_tool(client: Client, name: str, arguments: dict, timeout: float = 120) -> dict:
     """Call an MCP tool and return its result as a dictionary."""
-    return read_result(name, await client.call_tool(name, arguments, read_timeout_seconds=timeout))
+    try:
+        result = await client.call_tool(name, arguments, read_timeout_seconds=timeout)
+    except MCPError as error:  # Includes timeouts and lost connections.
+        raise ToolError(f"{name} failed: {error}") from error
+    return read_result(name, result)
 
 
 def read_result(name: str, result: CallToolResult) -> dict:

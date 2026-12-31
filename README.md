@@ -3,7 +3,7 @@
 Turns a brand and a topic into LinkedIn posts with Canva designs, using plain Python agents.
 See [DESIGN.md](DESIGN.md) for how it works.
 
-**Status:** step 1 of 5. You can test the outside services; the agents are not built yet.
+**Status:** step 2 of 5. The service checks and the agent loop are built; the writing agents are next.
 
 ## Setup
 
@@ -31,7 +31,7 @@ Then fill in `.env`:
 ## Test the services
 
 ```bash
-python check.py go
+python check.py go               # runs a very small agent on each model
 python check.py tavily
 python check.py canva            # opens your browser to sign in
 python check.py canva --design   # creates one design and uses Canva AI allowance
