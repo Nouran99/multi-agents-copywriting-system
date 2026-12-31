@@ -17,7 +17,7 @@ from core.agent import Agent, AgentError
 from core.canva import REQUIRED_TOOLS, create_design, export_png
 from core.config import ROOT, load_config, secret
 from core.llm import LLM
-from core.mcp_client import call_tool, canva_client, tavily_client
+from core.mcp_client import call_tool, canva_client, causes, tavily_client
 from core.tools import tool
 
 
@@ -140,15 +140,9 @@ def main() -> int:
     try:
         return 0 if asyncio.run(checks[args.service]()) else 1
     except Exception as error:  # Show a short reason instead of a long traceback.
-        for problem in _causes(error):
+        for problem in causes(error):
             print(f"FAIL  {type(problem).__name__}: {problem}")
         return 1
-
-
-def _causes(error: BaseException) -> list[BaseException]:
-    if isinstance(error, BaseExceptionGroup):
-        return [cause for inner in error.exceptions for cause in _causes(inner)]
-    return [error]
 
 
 if __name__ == "__main__":

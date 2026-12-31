@@ -3,7 +3,8 @@
 Turns a brand and a topic into LinkedIn posts with Canva designs, using plain Python agents.
 See [DESIGN.md](DESIGN.md) for how it works.
 
-**Status:** step 2 of 5. The service checks and the agent loop are built; the writing agents are next.
+**Status:** step 3 of 5. The team can research and write posts. Canva designs are not built yet.
+Everything is tested with fake services only, so start with the service checks below.
 
 ## Setup
 
@@ -43,6 +44,20 @@ Each line starts with `PASS` or `FAIL`.
 
 Copy `brands/_template` to `brands/<your-brand>` and fill in `brand.md`. Brand folders are ignored
 by git, so client data stays on your computer. Back them up yourself.
+
+## Write posts
+
+```bash
+python main.py --brand my-brand --topic "AI in retail" --no-design
+python main.py --brand my-brand --no-design              # the team chooses a topic from the brand themes
+python main.py --brand my-brand --resume --no-design     # continue a run that stopped
+```
+
+The results are in `runs/<brand>/<date and time>/`. Start with `summary.md`, which shows each post with
+its score and sources. `final/` has one `post.md` per post, ready to paste. Nothing is published for you,
+and the fact check is made by an AI, so read each post and open its sources first.
+
+Models and limits are in `config.toml`.
 
 ## Run the tests
 

@@ -20,8 +20,10 @@ MAX_MISTAKES = 3  # Wrong or missing `finish` calls, and tool calls made after t
 
 RULES = """
 ## How to work
+- When you are done, call `finish` on its own with your result. Plain text replies are not read."""
+
+TOOL_RULES = """
 - You can make up to {limit} tool calls. Failed calls count.
-- When you are done, call `finish` on its own with your result. Plain text replies are not read.
 - If a tool returns an ERROR, change your approach or finish with what you have."""
 
 Result = TypeVar("Result", bound=BaseModel)
@@ -48,8 +50,10 @@ class Agent(Generic[Result]):
         self.result = result
         self.max_tool_calls = max_tool_calls
         self.check = check
-        self.instructions = instructions.rstrip() + "\n" + RULES.format(limit=max_tool_calls)
         self.toolbox = Toolbox(tools)
+        self.instructions = instructions.rstrip() + "\n" + RULES
+        if self.toolbox.schemas():
+            self.instructions += TOOL_RULES.format(limit=max_tool_calls)
         if FINISH in self.toolbox:
             raise ValueError(f"{FINISH} is reserved for the agent's result.")
 

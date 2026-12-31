@@ -63,3 +63,10 @@ def read_result(name: str, result: CallToolResult) -> dict:
     except ValueError:
         data = text
     return data if isinstance(data, dict) else {"text": text}
+
+
+def causes(error: BaseException) -> list[BaseException]:
+    """The real errors: an MCP connection wraps whatever happens inside it in groups."""
+    if isinstance(error, BaseExceptionGroup):
+        return [cause for inner in error.exceptions for cause in causes(inner)]
+    return [error]

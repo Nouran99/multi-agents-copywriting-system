@@ -1,8 +1,11 @@
-"""A fake model API. The real client talks to it, so tests also cover what is sent."""
+"""Fake services. The real clients talk to them, so tests also cover what is sent."""
 
 import json
+from collections.abc import Callable
 
 import httpx
+from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 
 from core.llm import LLM
 
@@ -31,9 +34,11 @@ def calls(*requests: tuple[str, dict | str]) -> dict:
 
 
 class FakeModels:
-    """Gives each model its replies in order, and records every request."""
+    """Gives each model its replies in order, and records every request.
 
-    def __init__(self, **replies: list[dict]):
+    A model can also have a function that reads the request and returns the reply."""
+
+    def __init__(self, **replies: list[dict] | Callable[[dict], dict]):
         self.replies = replies
         self.requests: list[dict] = []
         self.sessions: list[str] = []
@@ -49,6 +54,8 @@ class FakeModels:
         self.requests.append(body)
         self.sessions.append(request.headers["x-opencode-session"])
         queue = self.replies[body["model"]]
+        if callable(queue):
+            return httpx.Response(200, json={"choices": [{"message": queue(body)}]})
         if not queue:
             return httpx.Response(400, text=f"No reply left for {body['model']}")
         return httpx.Response(200, json={"choices": [{"message": queue.pop(0)}]})
@@ -62,3 +69,16 @@ def _unanswered_call(messages: list[dict]) -> str | None:
         if answers != expected:
             return f"Unanswered tool calls: {expected}"
     return None
+
+
+def fake_tavily(results: list[dict]) -> MCPServer:
+    """An MCP server with Tavily's search tool. It always finds the same pages."""
+    server = MCPServer("tavily")
+
+    @server.tool()
+    def tavily_search(query: str, topic: str, time_range: str, include_published_date: bool, max_results: int) -> dict:
+        if query == "broken":
+            raise ToolError("Invalid API key")
+        return {"results": results}
+
+    return server

@@ -7,8 +7,9 @@ each with a Canva design. Nothing is posted automatically.
 python main.py --brand my-brand --topic "AI in retail"
 ```
 
-Status: approved. Step 2 of the build order is done; `main.py` does not exist yet. Step 1 still
-needs a check with real keys (see the README).
+Status: approved. Steps 2 and 3 of the build order are done and tested with fake services. Until the
+designs exist (step 5), `main.py` needs `--no-design`. Step 1 still needs a check with real keys (see
+the README).
 
 ## Main decisions
 
@@ -35,7 +36,7 @@ The other agents are its tools.
 | Researcher | Finds trends, with links and dates | Tavily MCP | GLM-5.3-Flash |
 | Strategist | Creates up to 10 ideas and avoids past ones | None | GLM-5.3-Flash |
 | Copywriter | Writes 2 or 3 versions per idea and does rewrites | None | Kimi K3.1 Pro |
-| Editor | Checks facts, scores, picks the best version per idea, then the top 5 | None | GLM-5.3 |
+| Editor | Checks facts, scores every version, picks the top 5 | None | GLM-5.3 |
 | Designer | Creates and exports the image: headline (max 8 words), colours, logo | Canva MCP | GLM-5.3-Flash |
 
 These models were chosen from published limits, not from writing tests. We compare 3 models on the
@@ -54,6 +55,19 @@ same brief before settling on the Copywriter's.
 - An agent can be another agent's tool. If it fails, the Manager gets the reason and continues.
 - An agent that makes 3 mistakes (no valid `finish`, or calls after its limit) is stopped.
 
+## How a run works
+
+`agents/team.py` holds the steps the Manager can choose: `research`, `create_ideas`, `write` and
+`review`. `write` and `review` take several ideas and work on 3 at a time.
+
+- Every search result is saved as a source with its link and date. A trend must name its sources, and
+  Python refuses one that was not found. Pages older than a week are dropped.
+- Copywriter and Editor get the same sources. Python also lists the numbers in a post that appear in
+  neither the sources nor the brand guide, and the Editor decides on each one.
+- Python adds up the scores. The version with the highest passing score represents its idea.
+- If more than 5 posts pass, the Editor chooses 5 that don't repeat each other.
+- Only ideas that became final posts are remembered as past ideas.
+
 ## Rules enforced in Python
 
 | Rule | Limit |
@@ -69,7 +83,8 @@ same brief before settling on the Copywriter's.
 - The Manager can finish only with 5 posts or a written reason for having fewer.
 - A failed step is tried 3 times, then marked as failed, and the run continues.
   The run stops only if research or writing fails completely.
-- Finished steps are saved, so `--resume` continues from the last one.
+- Finished steps are saved, so `--resume` continues from the last one. It gives the Manager 25 new steps
+  and failed ideas another chance.
 
 ## Scoring
 
@@ -102,13 +117,13 @@ The weights are a first guess, to be adjusted after a few real runs.
 main.py          the command
 check.py         tests each outside service
 config.toml      models, limits, addresses
-core/            agent loop, model client, MCP client, tool registry, run state
-agents/          one small file per agent
+core/            agent loop, model client, MCP client, tool registry, run state, report
+agents/          one small file per agent, and team.py with the steps and their limits
 skills/          SKILL.md files loaded into agents
 brands/<brand>/  brand.md, design.md (optional), examples/, logo.png, past ideas
 runs/<brand>/2026-12-31_15-30/
   final/01-post-title/   post.md, design.png, canva_link.txt
-  work/                  trends, ideas, all drafts, scores
+  work/                  notes.md (trends, ideas, all drafts, scores), state.json
   summary.md             the posts, why they won, sources
   run.log
 ```
