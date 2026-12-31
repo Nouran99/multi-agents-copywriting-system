@@ -43,7 +43,10 @@ class Brand:
 def load_brand(name: str, brands: Path = BRANDS) -> Brand:
     available = sorted(path.parent.name for path in brands.glob("[!_]*/brand.md"))
     if name not in available:
-        raise ConfigError(f"There is no brand named {name}. Available: {', '.join(available) or 'none'}.")
+        raise ConfigError(
+            f"There is no brand named {name}. Available: {', '.join(available) or 'none'}. "
+            f"Each brand needs its own folder with a brand.md file in {brands}"
+        )
     folder = brands / name
     # Comments in the template are help for the person filling it in, not brand facts.
     guide = re.sub(r"<!--.*?-->", "", (folder / "brand.md").read_text(encoding="utf-8"), flags=re.DOTALL)
